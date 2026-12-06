@@ -33,6 +33,11 @@ Every sheet also mixes in problems from earlier weeks, with weaker topics coming
 - **My Steps** gives picture checklists for morning, homework and bedtime routines, with a timer and a star for each routine finished. Parents can edit the steps.
 - Practice makes kids better at the games themselves; gains in everyday focus come mostly from sleep, routine, small steps and checklists, which the Parent corner reminds you about.
 
+**Grow Every Day** (habits for life, on each child's page and in the Parent corner):
+- Built around seven skills for an unpredictable future: learning how to learn, strong basics, doing it myself, kindness and character, handling feelings, tech as a tool, and curiosity.
+- Kids get a feelings check-in (with a gentle tip for hard feelings), **3 small habits a day** from three different skills (simpler wording for K to Grade 2, each can be read aloud), a **weekly challenge** such as Junior Chef, Money jars or Ask and check, and calm-down balloon breaths. Habits earn 1 star each and the challenge earns 3.
+- Parents get their own **3 practices a day** and **one each week** (for example "Wait two minutes before helping" or "Family meeting"), a Sunday check-in note, and a summary of each child's habit days, challenge and feelings for the week.
+
 **Parent corner** (behind a PIN):
 - Course position and pace (on track, or days ahead or behind) against your school calendar
 - Monthly test and weekly quiz scores for each subject
@@ -93,6 +98,7 @@ Code layout:
 | `src/check.js` | Answer matching and the built-in number-fact sheets |
 | `src/offline/` | The built-in K–8 course: problem makers, English banks, reading passages and lessons |
 | `src/visuals.js` | Draws the math pictures (number lines, base-ten blocks, strip diagrams and more) from small JSON specs |
+| `src/habits/` | Grow Every Day: daily habits, weekly challenges, feelings and parent practices |
 | `src/store.js` | Saving family data on the device, backup and restore |
 | `src/main.js` | Screens and interactions |
 | `public/sw.js` | Offline support for the installed app |

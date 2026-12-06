@@ -1,0 +1,40 @@
+/* Grow Every Day: habit check-offs, feelings and calm-down breathing. Uses the app's color tokens. */
+.hb h3{margin-bottom:8px}
+.hb-feel{display:flex;flex-wrap:wrap;gap:8px}
+.hb-face{display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid var(--line);border-radius:14px;background:var(--card);padding:6px 10px;min-width:68px}
+.hb-face span{font-size:1.8rem;line-height:1.1}
+.hb-face small{font-weight:700;font-size:.78rem;color:var(--muted)}
+.hb-face.sel{border-color:var(--plum);background:var(--idle)}
+.hb-face:hover{border-color:var(--accent)}
+.hb-tip{background:var(--warn-bg);color:var(--ink);border-radius:10px;padding:8px 12px;margin-top:8px}
+.hb-list{display:flex;flex-direction:column;gap:8px}
+.hb-row{display:flex;align-items:center;gap:8px}
+.hb-check{flex:1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--card);padding:10px 12px;font-weight:600}
+.hb-check:hover{border-color:var(--accent)}
+.hb-check .bx{width:28px;height:28px;flex:none;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;color:#fff}
+.hb-check.done{border-color:var(--good);background:var(--good-bg)}
+.hb-check.done .bx{background:var(--good);border-color:var(--good)}
+.hb-ic{font-size:1.5rem;line-height:1}
+.hb-tx{flex:1 1 220px}
+.hb-tag{font-size:.75rem;font-weight:800;color:var(--muted);background:var(--idle);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.hb-week{display:flex;align-items:center;flex-wrap:wrap;gap:14px;border:2px dashed var(--sun);border-radius:16px;padding:14px;background:var(--paper)}
+.hb-week.done{border-style:solid;border-color:var(--good);background:var(--good-bg)}
+.hb-big{font-size:2.6rem;line-height:1}
+.hb-wmain{flex:1 1 220px;display:flex;flex-direction:column;gap:2px}
+.hb-wmain b{font-family:var(--display);font-size:1.2rem}
+.hb-note textarea{width:100%}
+.hb-feelweek{display:flex;gap:6px;margin-top:4px}
+.hb-feelweek span{display:flex;flex-direction:column;align-items:center;min-width:38px;border:1px solid var(--line);border-radius:10px;padding:4px;font-size:1.3rem;line-height:1.2}
+.hb-feelweek span.today{border-color:var(--plum)}
+.hb-feelweek small{font-size:.7rem;font-weight:800;color:var(--muted)}
+.hb-pillars{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+/* Calm-down breaths: 4 seconds in, 4 seconds out */
+.hb-calm{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0;text-align:center}
+.hb-balloon{width:150px;height:150px;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 40%),var(--accent);animation:hbbreathe 8s ease-in-out infinite;transform:scale(.45)}
+.hb-breath{position:relative;height:1.6em;width:100%;font-family:var(--display);font-weight:800;font-size:1.2rem}
+.hb-breath span{position:absolute;left:0;right:0;animation:hbin 8s step-end infinite}
+.hb-breath .out{animation-name:hbout}
+@keyframes hbbreathe{0%,100%{transform:scale(.45)}50%{transform:scale(1)}}
+@keyframes hbin{0%{opacity:1}50%{opacity:0}}
+@keyframes hbout{0%{opacity:0}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hb-balloon,.hb-breath span{animation-duration:12s}}
