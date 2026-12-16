@@ -71,7 +71,9 @@ function drawBlocks(p, x, y, take = { th: 0, h: 0, t: 0, o: 0 }) {
   cx += Math.ceil(p.o / 5) * 14;
   return { out, w: cx - x };
 }
-function blocks(v) {
+function blocks(v, opt = {}) {
+  // In a question picture the blocks are what the child counts, so no numbers are written under them.
+  const hide = !!opt.question;
   const nums = (Array.isArray(v.numbers) ? v.numbers : [v.number]).map((n) => int(n, 0, 1200)).filter((n) => n !== null).slice(0, 2);
   if (!nums.length) return "";
   const op = v.op === "-" ? "-" : "+";
@@ -84,17 +86,17 @@ function blocks(v) {
     if (a.h < b.h || a.h < 0) { a.th--; a.h += 10; notes.push("Trade 1 thousand for 10 hundreds"); }
     const d = drawBlocks(a, x, 22, b);
     out += d.out; x += d.w;
-    out += text(10, 14, `${nums[0]} − ${nums[1]}: cross out ${nums[1]}`, "cap", "start");
+    if (!hide) out += text(10, 14, `${nums[0]} − ${nums[1]}: cross out ${nums[1]}`, "cap", "start");
     if (notes.length) out += text(10, 104, notes.join(" · "), "cap note", "start");
-    return svg(Math.max(240, x + 10), notes.length ? 112 : 96, out, `Base-ten blocks for ${nums[0]} minus ${nums[1]}`);
+    return svg(Math.max(240, x + 10), notes.length ? 112 : 96, out, hide ? "Base-ten blocks" : `Base-ten blocks for ${nums[0]} minus ${nums[1]}`);
   }
   nums.forEach((n, i) => {
     const d = drawBlocks(placeParts(n), x, 22);
-    out += d.out + text(x + d.w / 2, 100, n, "lbl");
+    out += d.out + (hide ? "" : text(x + d.w / 2, 100, n, "lbl"));
     x += d.w + 16;
     if (i === 0 && nums.length > 1) { out += text(x + 4, 58, op === "-" ? "−" : "+", "op"); x += 28; }
   });
-  return svg(Math.max(160, x), 108, out, `Base-ten blocks for ${nums.join(op === "-" ? " minus " : " plus ")}`);
+  return svg(Math.max(160, x), hide ? 90 : 108, out, hide ? "Base-ten blocks" : `Base-ten blocks for ${nums.join(op === "-" ? " minus " : " plus ")}`);
 }
 
 /* ---------- ten frames ---------- */
@@ -502,10 +504,11 @@ function calendar(v) {
 
 const DRAW = { angle, coord, cubes, objects, lengths, hundred, tally, position, ruler, area, polygon, solid, fractionline, table, numberline, blocks, tenframe, strip, bar: strip, barmodel: strip, array, groups, clock, coins, fraction, graph, placevalue, calendar };
 
-export function renderVisual(v) {
+// opt.question: the picture is shown with an unanswered question, so it must not write the answer on it.
+export function renderVisual(v, opt = {}) {
   if (!v || typeof v !== "object" || !DRAW[v.type]) return "";
   try {
-    const s = DRAW[v.type](v);
+    const s = DRAW[v.type](v, opt);
     return s ? `<figure class="vizbox">${s}${v.caption ? `<figcaption>${esc(v.caption)}</figcaption>` : ""}</figure>` : "";
   } catch {
     return "";
