@@ -103,3 +103,16 @@ body.easy .bg-story p{font-size:1.45rem;letter-spacing:.03em;word-spacing:.15em;
 .bg-redit .row{grid-column:1/-1}
 .bg-redit textarea{width:100%;font-weight:400}
 @media (max-width:520px){.bg-drum{width:110px;height:110px}.bg-food{width:56px;height:56px;font-size:1.7rem}.bg-bin{min-width:110px;padding:10px}}
+/* Move and build: Warm-Up and Build It */
+.bg-routine.today{border-color:var(--sun);box-shadow:0 0 0 3px var(--warn-bg)}
+.bg-move{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:8px 0}
+.bg-move-icon{font-size:4rem;line-height:1}
+.bg-move-say{font-size:1.25rem;max-width:600px;line-height:1.6}
+body.easy .bg-move-say{font-size:1.45rem;letter-spacing:.03em;word-spacing:.15em}
+.bg-timer{width:min(100%,420px);height:14px;border-radius:999px;background:var(--idle);overflow:hidden}
+.bg-timer i{display:block;height:100%;width:0;background:var(--teal);transition:width .25s linear}
+.bg-call.go{color:var(--good);transform:scale(1.15)}
+.bg-balloon{width:90px;height:90px;border-radius:50%;background:var(--accent);margin:8px auto;animation:bgbreathe 8s ease-in-out infinite}
+@keyframes bgbreathe{0%,100%{transform:scale(.6)}50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.bg-balloon{animation:none}}
+.bg-blocks{font-size:clamp(2rem,8vw,3.2rem);letter-spacing:4px;line-height:1.2;word-break:break-all}

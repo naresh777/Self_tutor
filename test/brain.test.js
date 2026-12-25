@@ -98,3 +98,43 @@ test("stories: six per level band, three questions each with a valid answer", ()
     for (const [q, ch, a] of s.qs) assert.ok(q && ch.length === 3 && a >= 0 && a < 3, `${s.id}: ${q}`);
   }
 });
+
+import { warmup, countBy, beatPattern, goRounds, buildRound, BEATS } from "../src/brain/moves.js";
+
+test("warm-up: seven steps, about 5 minutes, ending with a calm-down", () => {
+  for (let day = 0; day < 14; day++) {
+    const w = warmup({ level: 4, grade: "2", day });
+    assert.equal(w.length, 7);
+    assert.equal(w.at(-1).id, "cool");
+    assert.ok(w.every((s) => s.title && s.say && s.icon));
+    const timed = w.reduce((a, s) => a + (s.secs || 0), 0);
+    assert.ok(timed >= 110 && timed <= 150, `${timed}s of timers`);
+  }
+  assert.notDeepEqual(warmup({ day: 0 }).map((s) => s.id), warmup({ day: 1 }).map((s) => s.id));
+});
+
+test("toss and count uses skip counting that fits the grade", () => {
+  assert.equal(countBy("K").by, 1);
+  assert.ok([2, 5, 10].includes(countBy("2", 5).by));
+  for (const g of ["K", "1", "2", "3", "5", "8"]) for (let d = 0; d < 6; d++) { const c = countBy(g, d); assert.equal(c.to % c.by, 0); }
+});
+
+test("clap patterns grow with level; wait-for-GO always has a GO", () => {
+  assert.equal(beatPattern(1).length, 3);
+  assert.equal(beatPattern(10).length, 7);
+  assert.ok(beatPattern(2).every((b) => BEATS.slice(0, 2).includes(b)));
+  for (let i = 0; i < 50; i++) assert.ok(goRounds(6).includes("GO!"));
+});
+
+test("Build It: copy rows grow with level, and 'what comes next' answers continue the pattern", () => {
+  assert.equal(buildRound(4, 0).shown.length, 5);
+  assert.equal(buildRound(10, 0).shown.length, 8);
+  for (let l = 2; l <= 10; l++) for (let i = 0; i < 30; i++) {
+    const r = buildRound(l, 1);
+    assert.equal(r.kind, "next");
+    const seq = [...r.shown, ...r.answer].map((b) => b.id), unit = seq.length - r.shown.length;
+    const u = (r.shown.length - 1) / 2;
+    for (let k = u; k < seq.length; k++) assert.equal(seq[k], seq[k - u], `level ${l}`);
+    assert.ok(unit >= 1);
+  }
+});
