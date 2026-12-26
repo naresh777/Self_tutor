@@ -2,8 +2,9 @@
 // movement game, and My Steps routine checklists. main.js shows the cards and hands this
 // module a container to run a session, a movement game or a checklist in.
 import "./brain.css";
-import { GAMES, CHOOSABLE, dayPlan, defaults, startLevel, AGES, DIFFS, DEFAULT_ROUTINES, parseSteps, SAYS_GAMES, isoDay, weekly, GAME_IDS } from "./logic.js";
+import { GAMES, CHOOSABLE, dayPlan, defaults, startLevel, AGES, DIFFS, DEFAULT_ROUTINES, parseSteps, SAYS_GAMES, isoDay, weekly, GAME_IDS, step } from "./logic.js";
 import { PLAY, recall, tone, good } from "./games.js";
+import { warmup, beatPattern, beatIcons, goRounds, buildRound, blockIcons } from "./moves.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,17 +29,18 @@ export function kidCard(family, k) {
   let body;
   if (rec?.done) {
     body = `<div class="row"><span class="bg-big">🏅</span><div><h3>Brain Gym done for today!</h3><p class="muted small">${rec.recall != null ? `You remembered ${rec.recall} of ${rec.recallOf} picnic things. ` : ""}See you tomorrow!</p></div></div>
-      ${plan.offscreen === "says" && !rec.says ? `<div class="row"><button class="btn" data-bg="says">🕺 Play Pip Says with a grown-up</button></div>` : ""}`;
+`;
   } else if (plan.rest) {
-    body = `<div class="row"><span class="bg-big">🌳</span><div><h3>Rest day</h3><p class="muted small">No Brain Gym today. Play outside, or play a card or board game with your family!</p></div></div>
-      <div class="row"><button class="btn" data-bg="says">🕺 Pip Says movement game</button></div>`;
+    body = `<div class="row"><span class="bg-big">🌳</span><div><h3>Rest day</h3><p class="muted small">No Brain Gym games today. Try a Warm-Up or Build It below, play outside, or play a card or board game with your family!</p></div></div>`;
   } else {
     body = `<p class="muted small">About 10 minutes. Best right after today's work!</p>
       <div class="row">${list(["picnic"])}${plan.choice ? `<span class="bg-chip">🎲 You pick 3 games!</span>` : list(plan.games)}</div>
-      <div class="row"><button class="btn primary big" data-bg="session">Start Brain Gym</button>${plan.offscreen === "says" ? `<button class="btn" data-bg="says">🕺 Pip Says</button>` : ""}</div>`;
+      <div class="row"><button class="btn primary big" data-bg="session">Start Brain Gym</button></div>`;
   }
   const steps = b.routines.map((r) => { const d = b.steps[t]?.[r.id]; return `<button class="bg-routine ${d ? "done" : ""}" data-bg="steps" data-routine="${esc(r.id)}"><span>${esc(r.icon || "✅")}</span><b>${esc(r.name)}</b>${d ? `<span class="pill good">Done</span>` : `<span class="small muted">${r.steps.length} steps</span>`}</button>`; }).join("");
+  const move = (mode, icon, name, sub, done) => `<button class="bg-routine ${done ? "done" : ""} ${!done && plan.offscreen === mode ? "today" : ""}" data-bg="${mode}"><span>${icon}</span><b>${name}</b>${done ? `<span class="pill good">Done</span>` : !plan.rest && plan.offscreen === mode ? `<span class="pill focus">Today's move</span>` : `<span class="small muted">${sub}</span>`}</button>`;
   return `<div class="card"><div class="row spread"><h2>🧠 Brain Gym</h2><span class="muted small">Games for focus and memory</span></div>${body}
+    <h3>Move and build</h3><p class="small muted">Off-screen activities. Stand up and make some space!</p><div class="bg-routines">${move("warmup", "⚡", "Brain Warm-Up", "5 minutes", rec?.warmup)}${move("says", "🕺", "Pip Says", "3 minutes, with a grown-up", rec?.says)}${move("build", "🧱", "Build It", "with blocks or crayons", rec?.build)}</div>
     <h3>My Steps</h3><div class="bg-routines">${steps}</div></div>`;
 }
 
@@ -51,6 +53,8 @@ export function mount(root, mode, ctx) {
   const g = { alive, speak: (t) => ctx.voice.speak(t, "_bg"), speakAsync: (t, r) => ctx.voice.speakAsync(t, r), stopSpeech: () => ctx.voice.stop() };
   if (mode.name === "steps") return steps(root, b, mode.routine, ctx, g);
   if (mode.name === "says") return says(root, b, ctx, g);
+  if (mode.name === "warmup") return warm(root, b, ctx, g);
+  if (mode.name === "build") return build(root, b, ctx, g);
   return session(root, b, ctx, g);
 }
 export const unmount = () => { token++; };
@@ -101,11 +105,11 @@ async function session(root, b, ctx, g) {
   showProg(order.length);
   stage.innerHTML = `<div class="bg-title"><span>🏅</span><h3>Brain Gym done! +3 stars</h3>
     <ul class="bg-results">${Object.keys(scores).map((id) => `<li>${GAMES[id].icon} <b>${GAMES[id].name}</b>: ${esc(details[id])}</li>`).join("")}<li>🧺 <b>Picnic check</b>: ${rec.score} of ${rec.of} remembered</li></ul>
-    ${plan.offscreen === "says" ? `<p>Today's off-screen game: <b>Pip Says</b> with a grown-up!</p><button class="btn" data-says>🕺 Play Pip Says</button>` : `<p>Tonight: use <b>My Steps</b> for bedtime!</p>`}
+    ${plan.offscreen === "says" ? `<p>Today's off-screen move: <b>Pip Says</b> with a grown-up!</p><button class="btn" data-says="says">🕺 Play Pip Says</button>` : `<p>Today's off-screen move: the <b>Brain Warm-Up</b>. And tonight, use <b>My Steps</b> for bedtime!</p><button class="btn" data-says="warmup">⚡ Start the Warm-Up</button>`}
     <button class="btn primary big" data-exit2>Finish</button></div>`;
   good(); g.speak("Brain Gym done! Great focus today.");
   stage.querySelector("[data-exit2]").onclick = ctx.exit;
-  const sb = stage.querySelector("[data-says]"); if (sb) sb.onclick = () => ctx.open({ name: "says" });
+  const sb = stage.querySelector("[data-says]"); if (sb) sb.onclick = () => ctx.open({ name: sb.dataset.says });
 }
 
 /* ---------- Pip Says (off-screen movement) ---------- */
@@ -195,18 +199,137 @@ function steps(root, b, routineId, ctx, g) {
   draw();
 }
 
+/* ---------- Brain Warm-Up (off-screen, about 5 minutes) ---------- */
+const dayNum = () => Math.floor(Date.now() / 864e5);
+const mmss = (x) => `${Math.floor(x / 60)}:${String(Math.max(0, Math.ceil(x)) % 60).padStart(2, "0")}`;
+async function warm(root, b, ctx, g) {
+  const level = startLevel(b.settings), steps = warmup({ level, grade: ctx.kid.grade, day: dayNum() });
+  const top = (i) => `<div class="row spread bg-top"><h2>⚡ Brain Warm-Up</h2><button class="btn ghost" data-exit>Stop</button></div>
+    <div class="bg-steps">${steps.map((s, k) => `<span class="${k < i ? "done" : k === i ? "cur" : ""}" title="${esc(s.title)}">${s.icon}</span>`).join("")}</div>`;
+  const wire = () => { root.querySelector("[data-exit]").onclick = () => { unmount(); ctx.voice.stop(); ctx.exit(); }; };
+  const next = (label = "Next") => new Promise((res) => { const n = root.querySelector("[data-next]"); n.textContent = label; n.disabled = false; n.onclick = () => { ctx.voice.stop(); res(); }; });
+  root.innerHTML = top(-1) + `<div class="bg-intro"><p class="bg-how">Seven quick moves to wake up your brain and body, then a calm-down. Pip reads each one out loud. Put the screen where you can hear it, and make some space!</p><button class="btn primary big" data-next>Let's go!</button></div>`;
+  wire(); await next("Let's go!");
+  for (let i = 0; i < steps.length && g.alive(); i++) {
+    const st = steps[i];
+    root.innerHTML = top(i) + `<div class="bg-move"><span class="bg-move-icon">${st.icon}</span><h3>${esc(st.title)}</h3><p class="bg-move-say" id="say">${esc(st.say)}</p><div id="extra"></div>
+      ${st.secs ? `<div class="bg-timer"><i id="bar"></i></div><p class="bg-sub" id="tm">${mmss(st.secs)}</p>` : ""}
+      <div class="row"><button class="btn primary big" data-next disabled>Next</button></div></div>`;
+    wire();
+    const extra = root.querySelector("#extra");
+    await g.speakAsync(st.say);
+    if (!g.alive()) return;
+    if (st.id === "beats") {
+      for (let r = 0; r < st.rounds && g.alive(); r++) {
+        const pat = beatPattern(level + r);
+        extra.innerHTML = `<p class="bg-call" id="pat">Listen…</p><div class="row" style="justify-content:center"><button class="btn" data-again>🔁 Hear it again</button><button class="btn primary" data-pnext>${r < st.rounds - 1 ? "Next pattern" : "Done"}</button></div>`;
+        const show = root.querySelector("#pat");
+        const play = async () => { show.textContent = beatIcons(pat); await g.speakAsync(pat.join(", "), 0.85); if (level >= 4 && g.alive()) show.textContent = "Your turn! Copy it."; };
+        root.querySelector("[data-again]").onclick = play;
+        await play();
+        await new Promise((res) => (root.querySelector("[data-pnext]").onclick = () => { ctx.voice.stop(); res(); }));
+      }
+      extra.innerHTML = "";
+    } else if (st.id === "go") {
+      const rounds = goRounds(level);
+      extra.innerHTML = `<p class="bg-call" id="call">Crouch down…</p>`;
+      const call = root.querySelector("#call");
+      for (const w of rounds) {
+        if (!g.alive()) return;
+        call.textContent = "Ready…"; await g.speakAsync("Ready"); await wait(500 + Math.random() * 900);
+        call.textContent = "Set…"; await g.speakAsync("Set"); await wait(700 + Math.random() * 1600);
+        call.textContent = w; call.classList.toggle("go", w === "GO!"); g.speak(w.replace("!", ""));
+        if (w === "GO!") tone(880, 200);
+        await wait(2200);
+        call.classList.remove("go");
+        if (w !== "GO!") { call.textContent = "Did you wait? 🙊"; await wait(1200); }
+      }
+      call.textContent = "Great waiting!";
+    } else if (st.secs) {
+      const bar = root.querySelector("#bar"), tm = root.querySelector("#tm"), t0 = Date.now();
+      let halfSaid = false;
+      if (st.id === "cool") extra.innerHTML = `<div class="bg-balloon" aria-hidden="true"></div>`;
+      root.querySelector("[data-next]").disabled = false; root.querySelector("[data-next]").textContent = "Skip";
+      root.querySelector("[data-next]").onclick = () => (bar.dataset.skip = 1);
+      while (g.alive() && !bar.dataset.skip) {
+        const el = (Date.now() - t0) / 1000;
+        if (el >= st.secs) break;
+        bar.style.width = `${(el / st.secs) * 100}%`; tm.textContent = mmss(st.secs - el);
+        if (st.half && !halfSaid && el >= st.secs / 2) { halfSaid = true; g.speak(st.half); tm.textContent = st.half; }
+        await wait(250);
+      }
+      if (!g.alive()) return;
+      bar.style.width = "100%"; tm.textContent = "Done!"; tone(660, 120);
+    }
+    await next(i === steps.length - 1 ? "Finish" : "Next");
+  }
+  if (!g.alive()) return;
+  const t = isoDay(), first = !b.days[t]?.warmup;
+  b.days[t] = { ...(b.days[t] || {}), warmup: true }; if (first) ctx.addStars(1); ctx.save();
+  root.innerHTML = top(steps.length) + `<div class="bg-title"><span>⚡</span><h3>Warm-Up done!${first ? " +1 star" : ""}</h3><p class="muted">Your brain and body are awake. Great job!</p><button class="btn primary big" data-exit2>Finish</button></div>`;
+  wire(); root.querySelector("[data-exit2]").onclick = ctx.exit;
+  good(); g.speak("Warm-up done! Great job.");
+}
+
+/* ---------- Build It: copy a block pattern with real things ---------- */
+async function build(root, b, ctx, g) {
+  const N = 4, t = isoDay();
+  let st = { level: levelOf(b, "build") }, got = 0;
+  const top = `<div class="row spread bg-top"><h2>🧱 Build It</h2><button class="btn ghost" data-exit>Stop</button></div>`;
+  const wire = () => { root.querySelector("[data-exit]").onclick = () => { unmount(); ctx.voice.stop(); ctx.exit(); }; };
+  const click = (sel) => new Promise((res) => root.querySelectorAll(sel).forEach((x) => (x.onclick = () => res(x))));
+  root.innerHTML = top + `<div class="bg-intro"><p class="bg-how">Get some blocks, LEGO, crayons or coloured paper in <b>red, blue, yellow and green</b>. Pip shows a pattern, then you build it on the table!</p><button class="btn primary big" data-ready>I have my blocks!</button></div>`;
+  wire(); g.speak("Get some blocks, LEGO, crayons or coloured paper in red, blue, yellow and green. Pip shows a pattern, then you build it on the table!");
+  await click("[data-ready]"); ctx.voice.stop();
+  for (let r = 0; r < N && g.alive(); r++) {
+    const R = buildRound(st.level, r);
+    if (R.kind === "copy") {
+      root.innerHTML = top + `<div class="bg-move"><h3>Round ${r + 1} of ${N}: remember this row!</h3><p class="bg-blocks" id="row">${blockIcons(R.shown)}</p><div class="bg-timer"><i id="bar"></i></div></div>`;
+      wire(); g.speak("Look carefully and remember the colors.");
+      const bar = root.querySelector("#bar"), t0 = Date.now();
+      while (g.alive() && Date.now() - t0 < R.secs * 1000) { bar.style.width = `${((Date.now() - t0) / (R.secs * 10))}%`; await wait(100); }
+      if (!g.alive()) return;
+      root.querySelector("#row").textContent = "❔".repeat(R.shown.length);
+      root.querySelector(".bg-move h3").textContent = `Round ${r + 1} of ${N}: build it from memory!`;
+      g.speak("Now build it from memory, left to right!");
+    } else {
+      root.innerHTML = top + `<div class="bg-move"><h3>Round ${r + 1} of ${N}: what comes next?</h3><p class="bg-blocks" id="row">${blockIcons(R.shown)}${"❔".repeat(R.answer.length)}</p><p class="muted">Build this pattern, then add the next ${R.answer.length} block${R.answer.length > 1 ? "s" : ""}.</p></div>`;
+      wire(); g.speak(`Build this pattern, then add the next ${R.answer.length === 1 ? "block" : R.answer.length + " blocks"}. What comes next?`);
+    }
+    root.querySelector(".bg-move").insertAdjacentHTML("beforeend", `<div class="row" id="act"><button class="btn primary big" data-show>I built it! Show me</button></div>`);
+    await click("[data-show]");
+    const row = root.querySelector("#row");
+    row.textContent = R.kind === "copy" ? blockIcons(R.answer) : blockIcons(R.shown) + blockIcons(R.answer);
+    root.querySelector("#act").innerHTML = `<p class="bg-sub">Does yours match?</p><button class="btn primary" data-ok="1">✅ Yes, it matches!</button><button class="btn" data-ok="0">Not quite</button>`;
+    const ok = (await click("[data-ok]")).dataset.ok === "1";
+    if (ok) { got++; good(); } else tone(300, 200, "triangle", 0.12);
+    st = step(st, ok, b.settings.auto);
+    await wait(400);
+  }
+  if (!g.alive()) return;
+  b.levels.build = st.level;
+  (b.hist.build ??= []).push({ d: t, s: got, l: st.level }); if (b.hist.build.length > 80) b.hist.build.shift();
+  const first = !b.days[t]?.build;
+  b.days[t] = { ...(b.days[t] || {}), build: true }; if (first) ctx.addStars(1); ctx.save();
+  root.innerHTML = top + `<div class="bg-title"><span>🧱</span><h3>${got} of ${N} patterns built!${first ? " +1 star" : ""}</h3><p class="muted">Tidy up your blocks, then you're done.</p><button class="btn primary big" data-exit2>Finish</button></div>`;
+  wire(); root.querySelector("[data-exit2]").onclick = ctx.exit; good();
+}
+
 /* ---------- Parent corner section ---------- */
 export function parentCard(family, k, msg) {
   const b = data(family, k), s = b.settings;
   const weekAgo = isoDay(new Date(Date.now() - 6 * 864e5));
   const days = Object.keys(b.days).filter((d) => d >= weekAgo && b.days[d].done).length;
+  const moved = Object.keys(b.days).filter((d) => d >= weekAgo && (b.days[d].warmup || b.days[d].says || b.days[d].build)).length;
   const fmt = (x) => (x == null ? "–" : x);
-  const rows = [...GAME_IDS, "recall"].map((id) => {
-    const h = b.hist[id] || [], w = weekly(h), meta = id === "recall" ? { name: "Picnic check (memory after 10 minutes)", icon: "🧺", unit: "remembered" } : GAMES[id];
-    return `<tr><td>${meta.icon} ${meta.name}<br><span class="small muted">${id === "recall" ? "Remembering later" : meta.skill}</span></td><td class="num">${id === "recall" ? "" : levelOf(b, id)}</td><td class="num">${h.length ? Math.max(...h.map((x) => x.s)) : "–"}</td><td class="num">${w.map(fmt).join(" · ")}</td><td class="small muted">${meta.unit}</td></tr>`;
+  const EXTRA = { recall: { name: "Picnic check (memory after 10 minutes)", icon: "🧺", skill: "Remembering later", unit: "remembered" }, build: { name: "Build It (off-screen)", icon: "🧱", skill: "Copying and continuing patterns", unit: "of 4 built" } };
+  const rows = [...GAME_IDS, "recall", "build"].map((id) => {
+    const h = b.hist[id] || [], w = weekly(h), meta = EXTRA[id] || GAMES[id];
+    return `<tr><td>${meta.icon} ${meta.name}<br><span class="small muted">${meta.skill}</span></td><td class="num">${id === "recall" ? "" : levelOf(b, id)}</td><td class="num">${h.length ? Math.max(...h.map((x) => x.s)) : "–"}</td><td class="num">${w.map(fmt).join(" · ")}</td><td class="small muted">${meta.unit}</td></tr>`;
   }).join("");
   const ageOpts = AGES.map((a) => `<option value="${a}" ${a === +s.age ? "selected" : ""}>${a} years</option>`).join("");
-  return `<div class="card"><div class="row spread"><h2>🧠 Brain Gym</h2><span class="pill ${days >= 4 ? "good" : days >= 2 ? "warn" : ""}">${days}/5 days this week</span></div>
+  return `<div class="card"><div class="row spread"><h2>🧠 Brain Gym</h2><span class="pill ${days >= 4 ? "good" : days >= 2 ? "warn" : ""}">${days}/5 game days this week</span></div>
+  <p class="small">Off-screen moves (Warm-Up, Pip Says, Build It): <b>${moved} day${moved === 1 ? "" : "s"}</b> in the last 7.</p>
   <p class="muted small">Ten minutes of games, Monday to Friday. Expect slow, steady gains over weeks, and look for the same skills in homework and routines. Sleep (9 to 12 hours), a fixed routine and small steps matter more than any game.</p>
   <form id="bgsettings" class="row" style="align-items:flex-end">
     <label class="f">Age<select id="bgage">${ageOpts}</select></label>

@@ -22,7 +22,7 @@ const WEEK = [null, ["stars", "path", "chef"], ["story", "switch", "rhythm"], ["
 export function dayPlan(date = new Date()) {
   const d = date.getDay(), w = WEEK[d];
   if (!w) return { rest: true };
-  return { rest: false, choice: w === "choice", games: w === "choice" ? [] : w, offscreen: d === 2 || d === 4 ? "says" : "steps" };
+  return { rest: false, choice: w === "choice", games: w === "choice" ? [] : w, offscreen: d === 2 || d === 4 ? "says" : "warmup" };
 }
 export const CHOOSABLE = GAME_IDS.filter((g) => g !== "picnic");
 
